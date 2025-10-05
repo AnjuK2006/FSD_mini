@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ChatterBox</title>
+<script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+<style>
+  body { font-family: Arial; background: #f4f7f9; display: flex; justify-content: center; align-items: center; height: 100vh; }
+  .container { width: 420px; background: white; padding: 20px; border-radius: 12px; box-shadow: 0px 4px 10px rgba(0,0,0,0.2); }
+  h2 { text-align: center; color: #333; }
+  #chat { border: 1px solid #ddd; border-radius: 8px; padding: 10px; height: 300px; overflow-y: auto; margin-bottom: 10px; background: #fafafa; }
+  .message { margin: 5px 0; padding: 6px 10px; border-radius: 6px; max-width: 70%; word-wrap: break-word; }
+  .self { background: #d1ffd6; margin-left: auto; text-align: right; }
+  .other { background: #e4e4e4; margin-right: auto; }
+  #msg { width: 75%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; }
+  button { width: 20%; padding: 8px; background: #28a745; color: white; border: none; border-radius: 6px; cursor: pointer; }
+  button:hover { background: #218838; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>💬 ChatterBox</h2>
+  <div id="chat"></div>
+  <input id="msg" placeholder="Type a message..." />
+  <button onclick="sendMessage()">Send</button>
+</div>
+
+<script>
+const socket = io("http://localhost:3000");
+const chatDiv = document.getElementById("chat");
+
+// Load previous messages
+fetch("/messages")
+  .then(res => res.json())
+  .then(data => data.forEach(m => addMessage(m.sender + ": " + m.text, "other")));
+
+function sendMessage() {
+  let msg = document.getElementById("msg").value;
+  if(msg.trim() !== "") {
+    socket.emit("chat message", msg);
+    addMessage("You: " + msg, "self");
+    document.getElementById("msg").value = "";
+  }
+}
+
+socket.on("chat message", data => addMessage(data.sender + ": " + data.text, "other"));
+
+function addMessage(text, type) {
+  const p = document.createElement("div");
+  p.className = "message " + type;
+  p.textContent = text;
+  chatDiv.appendChild(p);
+  chatDiv.scrollTop = chatDiv.scrollHeight;
+}
+</script>
+</body>
+</html>
